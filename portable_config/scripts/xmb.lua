@@ -925,6 +925,27 @@ end
 
 local update_bindings
 
+-- lift subtitles above the bar while it's showing, put them back when it hides
+-- and push mpv's own messages ("No subtitles", "Volume" etc.) below the title strip
+local subs_raised, subs_base, osd_base = false, nil, nil
+local function update_sub_pos()
+    local want = vis > 0.5 and L.top ~= nil
+    if want and not subs_raised then
+        subs_base = mp.get_property_number("sub-pos", 100)
+        local top = math.max(50, math.min(100, (L.top - 4) / H * 100))
+        if top < subs_base then mp.set_property_number("sub-pos", math.floor(top)) end
+        if L.layout == "top" then
+            osd_base = mp.get_property_number("osd-margin-y", 22)
+            mp.set_property_number("osd-margin-y", math.max(osd_base, 88))
+        end
+        subs_raised = true
+    elseif not want and subs_raised then
+        if subs_base then mp.set_property_number("sub-pos", subs_base) end
+        if osd_base then mp.set_property_number("osd-margin-y", osd_base); osd_base = nil end
+        subs_raised = false
+    end
+end
+
 local function tick()
     target = should_show() and 1 or 0
     local step = (1 / 30) / math.max(0.01, opts.fadetime)
@@ -932,6 +953,7 @@ local function tick()
     elseif vis > target then vis = math.max(target, vis - step) end
     update_bindings()
     draw()
+    update_sub_pos()
     if vis <= 0 and target == 0 and timer then timer:kill(); timer = nil end
 end
 
