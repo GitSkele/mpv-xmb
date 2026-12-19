@@ -1,6 +1,6 @@
 # mpv XMB
 
-A PS3 XMB-inspired look for [mpv](https://mpv.io) on Windows: a twisting silk wave, the green PS3 movie-player seek bar, chunky white icons, a slide-out options menu and a Netflix-style "next episode" countdown.
+A PS3 XMB-inspired look for [mpv](https://mpv.io) on Windows: a twisting silk wave, the green PS3 movie-player seek bar, chunky white icons, a slide-out options menu, a "Recently Watched" home screen and a Netflix-style "next episode" countdown.
 
 ![Control bar](screenshots/bar.png)
 
@@ -11,10 +11,14 @@ A PS3 XMB-inspired look for [mpv](https://mpv.io) on Windows: a twisting silk wa
 ## Features
 
 - **XMB control bar**: animated twisting wave ribbon, PS3-style green seek bar with the time either side, title and clock along the top. Sparkles drift across the wave while paused.
-- **Options menu** (right-click): Audio, Subtitles, Quality, Speed, Chapters, Screenshot, Fullscreen, Last Played, History, plus mpv's own menu under More Options. Works with the mouse or the arrow keys.
+- **Home screen**: open mpv with nothing loaded and get the XMB background, clock and a **Recently Watched** row with thumbnails. Right-click a video to resume it, play it from the beginning or remove it from the list.
+- **Options menu** (right-click): Audio, Subtitles, Quality, Speed, Chapters, Screenshot, Fullscreen, Last Played, History, Information, Exit to Menu and Close Player. Works with the mouse or the arrow keys. Right-click twice quickly for mpv's own menu.
+- **PS3-style notifications** that slide in at the top right for subtitle and audio changes, screenshots, speed, chapters and hardware decoding
+- **Information panel**: resolution, HDR, codecs, audio channels (incl. Atmos), bitrate, file size and more
 - **Seek bar thumbnails** with a soft glow (thumbfast)
 - **Next-episode countdown** with a thumbnail of the next file. It starts at the credits chapter when there is one.
-- **Skip buttons go through chapters first**, then to the next or previous file
+- **Skip buttons go through chapters first**, then to the next or previous file. Chapter names show when you hover the seek bar.
+- **Subtitles and messages move out of the way** of the bar while it's showing
 - **Loading spinner** while streams buffer
 - **Resume where you left off**, plus watch history (H) and Ctrl+L to reopen the last thing you watched
 - **Streams and YouTube/Kick links** with on-the-fly quality switching and a 1.5 GB rewind buffer for live streams
@@ -43,8 +47,14 @@ Back up your own `mpv.conf` and `input.conf` first, because these replace them. 
 |---|---|
 | Click video | Pause / play |
 | Double-click | Fullscreen |
-| Right-click | Options menu |
+| Right-click | Options menu (twice quickly for mpv's own menu) |
 | Scroll wheel | Volume |
+| J / Shift+J | Next / previous subtitle track |
+| # | Next audio track |
+| V | Show / hide subtitles |
+| S / Shift+S / Ctrl+S | Screenshot with subtitles / without / of the whole window |
+| [ ] { } Backspace | Slower / faster / half / double / normal speed |
+| Page Up / Page Down | Next / previous chapter |
 | Ctrl+L | Play the last thing you watched |
 | H | Watch history |
 | Ctrl+V / Ctrl+Shift+V | Play / queue a link or file path from the clipboard |
@@ -54,6 +64,8 @@ Back up your own `mpv.conf` and `input.conf` first, because these replace them. 
 | F / Alt+F | Video / audio quality for online videos |
 
 In the options menu, arrow keys move, Enter or Right picks, Left or Backspace goes back and Esc closes.
+
+On the home screen, Left / Right choose a video and Enter plays it. Right-click a video for more options.
 
 ## Settings
 

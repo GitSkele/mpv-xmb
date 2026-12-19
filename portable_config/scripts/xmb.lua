@@ -287,6 +287,64 @@ function glyph.pause(x, y, s, a)
 end
 function glyph.rew(x, y, s, a) icon(tri(x - s * 0.3, y, s * 0.8, -1) .. " " .. tri(x + s * 0.3, y, s * 0.8, -1), a) end
 function glyph.ff(x, y, s, a) icon(tri(x - s * 0.3, y, s * 0.8, 1) .. " " .. tri(x + s * 0.3, y, s * 0.8, 1), a) end
+function glyph.power(x, y, s, a)
+    -- classic power symbol: ring open at the top with a bar through the gap
+    local r, t, cy = s * 0.36, s * 0.12, y + s * 0.06
+    local a0, a1 = math.rad(-90 + 40), math.rad(270 - 40)
+    local outer, inner = {}, {}
+    for i = 0, 24 do
+        local ang = a0 + (a1 - a0) * i / 24
+        outer[#outer + 1] = f(x + (r + t / 2) * math.cos(ang)) .. " " .. f(cy + (r + t / 2) * math.sin(ang))
+        table.insert(inner, 1, f(x + (r - t / 2) * math.cos(ang)) .. " " .. f(cy + (r - t / 2) * math.sin(ang)))
+    end
+    local ring = "m " .. outer[1] .. " l " .. table.concat(outer, " ", 2) .. " " .. table.concat(inner, " ")
+    local caps = circle(x + r * math.cos(a0), cy + r * math.sin(a0), t / 2) .. " " .. circle(x + r * math.cos(a1), cy + r * math.sin(a1), t / 2)
+    icon(ring .. " " .. caps .. " " .. rrect(x - t / 2, y - s * 0.5, t, s * 0.46, t / 2), a)
+end
+function glyph.quit(x, y, s, a)
+    -- PS3 "quit": the ring split by a diagonal gap into two outlined halves
+    local R, t, g = s * 0.5, s * 0.1, s * 0.07
+    local U = { 0.7071, -0.7071 }    -- along the gap (bottom-left to top-right)
+    local V = { 0.7071, 0.7071 }     -- across it
+    local function half(sign, r, gap)
+        local lim = math.acos(math.min(1, gap / r))
+        local pts = {}
+        for i = 0, 20 do
+            local ph = -lim + 2 * lim * i / 20
+            local u, v = r * math.sin(ph), sign * r * math.cos(ph)
+            pts[#pts + 1] = f(x + u * U[1] + v * V[1]) .. " " .. f(y + u * U[2] + v * V[2])
+        end
+        return "m " .. pts[1] .. " l " .. table.concat(pts, " ", 2)
+    end
+    local outer = half(1, R, g) .. " " .. half(-1, R, g)
+    local inner = half(1, R - t, g + t) .. " " .. half(-1, R - t, g + t)
+    shape(outer, "#000000", 0xB8, { blur = 2, iclip = inner })
+    shape(outer, "#FFFFFF", a, { iclip = inner })
+end
+function glyph.playlist(x, y, s, a)
+    -- play arrow with a plus, two list lines underneath
+    local p = { tri(x - s * 0.2, y - s * 0.24, s * 0.52, 1) }
+    p[#p + 1] = rrect(x + s * 0.22, y - s * 0.3, s * 0.3, s * 0.1, s * 0.04)
+    p[#p + 1] = rrect(x + s * 0.32, y - s * 0.4, s * 0.1, s * 0.3, s * 0.04)
+    for _, ly in ipairs({ 0.2, 0.42 }) do
+        p[#p + 1] = circle(x - s * 0.42, y + ly * s, s * 0.07)
+        p[#p + 1] = rrect(x - s * 0.26, y + ly * s - s * 0.055, s * 0.62, s * 0.11, s * 0.05)
+    end
+    icon(table.concat(p, " "), a)
+end
+function glyph.remove(x, y, s, a)
+    local function bar(ang)
+        local c, sn = math.cos(ang), math.sin(ang)
+        local l, t = s * 0.46, s * 0.08
+        local pts = {}
+        for _, v in ipairs({ { -l, -t }, { l, -t }, { l, t }, { -l, t } }) do
+            pts[#pts + 1] = x + v[1] * c - v[2] * sn
+            pts[#pts + 1] = y + v[1] * sn + v[2] * c
+        end
+        return round_poly(pts, t * 0.9)
+    end
+    icon(bar(math.pi / 4) .. " " .. bar(-math.pi / 4), a)
+end
 function glyph.prev(x, y, s, a) icon(rrect(x - s * 0.58, y - s * 0.46, s * 0.17, s * 0.92, s * 0.07) .. " " .. tri(x + s * 0.12, y, s * 0.82, -1), a) end
 function glyph.camera(x, y, s, a)
     -- classic camera: rounded body, raised top, lens cut out as a ring with a dot
@@ -349,15 +407,30 @@ function glyph.audio(x, y, s, a)
     icon(table.concat({ h1, h2, st1, st2, beam }, " "), a)
 end
 function glyph.tv(x, y, s, a)
-    -- TV with the screen cut out and a little stand
-    local body = rrect(x - s * 0.54, y - s * 0.4, s * 1.08, s * 0.72, s * 0.13)
-    local screen = rrect(x - s * 0.42, y - s * 0.29, s * 0.84, s * 0.5, s * 0.06)
-    local stand = rrect(x - s * 0.22, y + s * 0.38, s * 0.44, s * 0.1, s * 0.05)
-    shape(body, "#000000", 0xB8, { blur = 2, iclip = screen })
-    shape(body, "#FFFFFF", a, { iclip = screen })
-    icon(stand, a)
+    -- film strip (measured off the reference): two sprocket strips with a notch
+    -- in the top and bottom of each, joined by two thin bars, open in the middle
+    local H2 = s * 0.38                         -- half height of the strips
+    local parts, cuts = {}, {}
+    for _, side in ipairs({ -1, 1 }) do
+        local x0 = (side < 0) and (x - s * 0.56) or (x + s * 0.288)
+        local sw = s * 0.272
+        local cx = x0 + sw / 2
+        parts[#parts + 1] = rrect(x0, y - H2, sw, H2 * 2, s * 0.012)
+        -- notches in the top and bottom edge
+        cuts[#cuts + 1] = rrect(cx - s * 0.045, y - H2 - s * 0.02, s * 0.09, s * 0.065, s * 0.01)
+        cuts[#cuts + 1] = rrect(cx - s * 0.045, y + H2 - s * 0.045, s * 0.09, s * 0.065, s * 0.01)
+        -- three sprocket holes
+        for _, hy in ipairs({ -0.19, 0, 0.19 }) do
+            cuts[#cuts + 1] = rrect(cx - s * 0.068, y + hy * s - s * 0.042, s * 0.136, s * 0.084, s * 0.012)
+        end
+    end
+    -- the two bars across the middle, set in from the top and bottom
+    parts[#parts + 1] = box(x - s * 0.3, y - s * 0.268, s * 0.6, s * 0.064)
+    parts[#parts + 1] = box(x - s * 0.3, y + s * 0.204, s * 0.6, s * 0.064)
+    local body, holes = table.concat(parts, " "), table.concat(cuts, " ")
+    shape(body, "#000000", 0xB8, { blur = 2, iclip = holes })
+    shape(body, "#FFFFFF", a, { iclip = holes })
 end
--- thick arc with rounded ends, centred on (cx, cy), opening to the right
 local function arc(cx, cy, r, thick, deg)
     local outer, inner = {}, {}
     local steps = 10
@@ -411,6 +484,28 @@ function glyph.bookmark(x, y, s, a)
     icon(round_poly({ x - s * 0.32, y - s * 0.48, x + s * 0.32, y - s * 0.48, x + s * 0.32, y + s * 0.5,
                       x, y + s * 0.22, x - s * 0.32, y + s * 0.5 }, s * 0.06), a)
 end
+function glyph.info(x, y, s, a)
+    local ring = circle(x, y, s * 0.5)
+    local hole = circle(x, y, s * 0.37)
+    shape(ring, "#000000", 0xB8, { blur = 2, iclip = hole })
+    shape(ring, "#FFFFFF", a, { iclip = hole })
+    icon(circle(x, y - s * 0.19, s * 0.07) .. " " .. rrect(x - s * 0.055, y - s * 0.06, s * 0.11, s * 0.3, s * 0.05), a)
+end
+function glyph.chip(x, y, s, a)
+    -- processor chip, for hardware decoding
+    local body = rrect(x - s * 0.32, y - s * 0.32, s * 0.64, s * 0.64, s * 0.08)
+    local core = rrect(x - s * 0.15, y - s * 0.15, s * 0.3, s * 0.3, s * 0.04)
+    local pins = {}
+    for i = -1, 1 do
+        local o = i * s * 0.2
+        pins[#pins + 1] = rrect(x + o - s * 0.04, y - s * 0.5, s * 0.08, s * 0.14, s * 0.03)
+        pins[#pins + 1] = rrect(x + o - s * 0.04, y + s * 0.36, s * 0.08, s * 0.14, s * 0.03)
+        pins[#pins + 1] = rrect(x - s * 0.5, y + o - s * 0.04, s * 0.14, s * 0.08, s * 0.03)
+        pins[#pins + 1] = rrect(x + s * 0.36, y + o - s * 0.04, s * 0.14, s * 0.08, s * 0.03)
+    end
+    shape(body .. " " .. table.concat(pins, " "), "#000000", 0xB8, { blur = 2, iclip = core })
+    shape(body .. " " .. table.concat(pins, " "), "#FFFFFF", a, { iclip = core })
+end
 function glyph.more(x, y, s, a)
     icon(circle(x - s * 0.34, y, s * 0.11) .. " " .. circle(x, y, s * 0.11) .. " " .. circle(x + s * 0.34, y, s * 0.11), a)
 end
@@ -426,6 +521,8 @@ local st = {
     thumb = { w = 0, h = 0, available = false }, hits = {},
 }
 local bindings_on = false
+local notify          -- PS3-style pop-up, defined further down
+local chapter_poke = 0  -- time of the last skip/menu chapter change
 local menu = { open = false, closing = false, t0 = 0, sel = 1, sub = nil, subsel = 1, scroll = 0, hits = {} }
 local timer
 local L = {}
@@ -834,7 +931,7 @@ local function draw()
     if prop("demuxer-via-network", false) then
         items[#items + 1] = { "quality", "Quality", w = 21.6, icon = glyph.tv }
     end
-    if (prop("playlist-count", 1) or 1) > 1 then items[#items + 1] = { "playlist", "Playlist" } end
+    if (prop("playlist-count", 1) or 1) > 1 then items[#items + 1] = { "playlist", "Playlist", w = 21, icon = glyph.playlist } end
     items[#items + 1] = { "audio", "Audio", w = 19, dx = -0.5, icon = glyph.audio }
     items[#items + 1] = { "subs", "Subtitles", w = 21.6, icon = glyph.subs }
     local x = L.sx + L.sw
@@ -880,7 +977,11 @@ local function draw()
         local t = frac * dur
         local hx = L.bx + L.bw * frac
         local lbl = fmt_time(t)
-        for _, c in ipairs(chapters) do if c.time and c.time <= t and c.title and c.title ~= "" then lbl = fmt_time(t) .. "    " .. c.title end end
+        for i, c in ipairs(chapters) do
+            if c.time and c.time <= t then
+                lbl = fmt_time(t) .. "    " .. ((c.title and c.title ~= "") and c.title or ("Chapter " .. i))
+            end
+        end
         local lw = text_width(lbl, 17, false)
         local lx = math.max(L.bx + lw / 2, math.min(hx, L.bx + L.bw - lw / 2))
         text(lx, L.sy - 14, 2, 17, lbl, { glow = true, glow_color = col[4], glow_alpha = 0x90 })
@@ -915,6 +1016,7 @@ end
 local target = 0
 local function should_show()
     if menu.open then return false end
+    if prop("idle-active", false) then return false end   -- home screen instead
     if st.dragging then return true end
     if mp.get_time() - (st.seek_shown or 0) < 1.5 then return true end   -- keyboard seeks
     if opts.showonpause and prop("pause", false) and prop("time-pos") then return true end
@@ -987,6 +1089,7 @@ local actions = {
         local ch, n = prop("chapter", -1), #prop("chapter-list", {})
         if n > 0 and ch >= 0 then
             local start = (prop("chapter-list", {})[ch + 1] or {}).time or 0
+            chapter_poke = mp.get_time()
             if (prop("time-pos", 0) - start) > 3 then
                 mp.set_property_number("chapter", ch)            -- back to the start of this chapter
                 return
@@ -1000,6 +1103,7 @@ local actions = {
     ["next"] = function()
         local ch, n = prop("chapter", -1), #prop("chapter-list", {})
         if n > 0 and ch < n - 1 then
+            chapter_poke = mp.get_time()
             mp.set_property_number("chapter", ch + 1)
         else
             mp.commandv("playlist-next")
@@ -1010,9 +1114,21 @@ local actions = {
     fullscreen = function() mp.commandv("cycle", "fullscreen") end,
     playlist = function() mp.commandv("script-binding", "select/select-playlist") end,
     quality = function() mp.commandv("script-binding", "quality_menu/video_formats_toggle") end,
-    shot = function() mp.commandv("osd-msg", "screenshot", "video") end,
-    audio = function() mp.commandv("script-binding", "select/select-aid") end,
-    subs = function() mp.commandv("script-binding", "select/select-sid") end,
+    shot = function() mp.commandv("script-binding", "xmb/screenshot") end,
+    audio = function()
+        local n = 0
+        for _, t in ipairs(prop("track-list", {})) do if t.type == "audio" then n = n + 1 end end
+        if n <= 1 then
+            local t = prop("current-tracks/audio")
+            notify("Only one audio track", glyph.audio, t and ((t.lang and t.lang:upper()) or t.title) or nil)
+        else mp.commandv("script-binding", "select/select-aid") end
+    end,
+    subs = function()
+        local n = 0
+        for _, t in ipairs(prop("track-list", {})) do if t.type == "sub" then n = n + 1 end end
+        if n == 0 then notify("No subtitles", glyph.subs, "This video has no subtitle tracks")
+        else mp.commandv("script-binding", "select/select-sid") end
+    end,
     speed = function()
         local s = prop("speed", 1)
         local nxt = 1
@@ -1087,6 +1203,7 @@ update_bindings = function()
 end
 
 local menu_redraw
+local home_mouse      -- home screen hover, defined further down
 local function on_mouse(x, y, inside)
     local ow, oh = mp.get_osd_size()
     if not ow or ow == 0 then return end
@@ -1099,6 +1216,7 @@ local function on_mouse(x, y, inside)
     update_bindings()
     wake()
     if menu.open and menu_redraw then menu_redraw(true) end
+    if home_mouse then home_mouse() end
 end
 
 
@@ -1190,7 +1308,9 @@ local function speed_label()
     return (string.format("%.2f", prop("speed", 1)):gsub("0+$", ""):gsub("%.$", ".0"))
 end
 
+local home_menu_items   -- set by the home screen
 local function main_items()
+    if menu.home_item and home_menu_items then return home_menu_items(menu.home_item) end
     local items = {}
     local function add(t) items[#items + 1] = t end
     add({ label = "Audio", icon = glyph.audio, sub = "audio" })
@@ -1204,14 +1324,68 @@ local function main_items()
           icon = function(x, y, sz, a) glyph.fullscreen(x, y, sz * 0.9, a, fs) end })
     add({ label = "Last Played", icon = glyph.clock, run = function() mp.commandv("script-binding", "memo-last") end })
     add({ label = "History", icon = glyph.list, run = function() mp.commandv("script-binding", "memo-history") end })
-    add({ label = "More Options", icon = glyph.more, run = function() mp.commandv("context-menu") end })
+    add({ label = "Information", icon = glyph.info, sub = "info" })
+    add({ label = "Exit to Menu", icon = glyph.quit, run = function()
+        mp.commandv("write-watch-later-config")   -- so Resume picks up from here
+        mp.set_property("idle", "yes")            -- stay open on the home screen instead of closing
+        mp.commandv("stop")
+    end })
+    add({ label = "Close Player", icon = glyph.power, run = function() mp.commandv("quit") end })
     return items
 end
 
-local SUB_TITLES = { audio = "Audio", subs = "Subtitles", speed = "Speed", chapters = "Chapters" }
+local SUB_TITLES = { audio = "Audio", subs = "Subtitles", speed = "Speed", chapters = "Chapters", info = "Information" }
+
+local function human_size(b)
+    if not b then return nil end
+    if b >= 1024 ^ 3 then return string.format("%.2f GB", b / 1024 ^ 3) end
+    return string.format("%.0f MB", b / 1024 ^ 2)
+end
+
+local function info_rows()
+    local rows = {}
+    local function add(k, v) if v and v ~= "" then rows[#rows + 1] = { label = k, value = v, info = true } end end
+    local vp = prop("video-params", {}) or {}
+    local w, h = vp.w or prop("width"), vp.h or prop("height")
+    local vt = prop("current-tracks/video", {}) or {}
+    local at = prop("current-tracks/audio", {}) or {}
+    if w and h then
+        local hdr = (vp.gamma == "pq") and "  ·  HDR10" or ((vp.gamma == "hlg") and "  ·  HLG" or "")
+        if vt.title and vt.title:upper():find("DOLBY VISION") or (vt["dolby-vision-profile"]) then hdr = "  ·  Dolby Vision" end
+        add("Resolution", string.format("%d × %d%s", w, h, hdr))
+    end
+    local vcodec = (vt.codec and vt.codec:upper()) or (prop("video-format") or ""):upper()
+    if vt["codec-profile"] then vcodec = vcodec .. " " .. vt["codec-profile"] end
+    add("Video", vcodec)
+    local fps = prop("container-fps") or prop("estimated-vf-fps")
+    if fps and fps > 0 then add("Frame rate", string.format("%.3f", fps):gsub("0+$", ""):gsub("%.$", "") .. " fps") end
+    if at and at.codec then
+        local ap = prop("audio-params", {}) or {}
+        local ch = ap["channel-count"] or at["demux-channel-count"]
+        local chs = ({ [1] = "Mono", [2] = "2.0", [6] = "5.1", [8] = "7.1" })[ch or 0] or (ch and (ch .. " ch")) or ""
+        local name = (at["codec-desc"] and #at["codec-desc"] < 22) and at["codec-desc"] or at.codec:upper()
+        if at["codec-profile"] then name = at["codec-profile"] end
+        local extra = (at.title and at.title:lower():find("atmos") and not name:lower():find("atmos")) and "  Atmos" or ""
+        add("Audio", name .. "  " .. chs .. extra .. ((at.lang and at.lang ~= "") and ("  ·  " .. at.lang:upper()) or ""))
+    end
+    local subs = 0
+    for _, t in ipairs(prop("track-list", {})) do if t.type == "sub" then subs = subs + 1 end end
+    add("Subtitles", (subs == 0) and "None" or (subs .. ((subs == 1) and " track" or " tracks")))
+    local size, dur = prop("file-size"), prop("duration")
+    if size and dur and dur > 0 then add("Bitrate", string.format("%.1f Mbps", size * 8 / dur / 1e6)) end
+    add("File size", human_size(size))
+    if dur then add("Length", fmt_time(dur)) end
+    local ext = (prop("filename", "") or ""):match("%.([%w]+)$")
+    local ff = prop("file-format")
+    if ext and not prop("demuxer-via-network", false) then add("Format", ext:upper())
+    elseif ff then add("Format", (ff:upper():gsub(",.*", ""))) end
+    if prop("demuxer-via-network", false) then add("Source", "Stream") end
+    return rows
+end
 
 local function sub_items(kind)
     local out = {}
+    if kind == "info" then return info_rows() end
     if kind == "audio" or kind == "subs" then
         local tt = (kind == "audio") and "audio" or "sub"
         local pname = (kind == "audio") and "aid" or "sid"
@@ -1246,7 +1420,7 @@ local function sub_items(kind)
         for i, c in ipairs(prop("chapter-list", {})) do
             local name = (c.title and c.title ~= "") and c.title or ("Chapter " .. i)
             out[#out + 1] = { label = fmt_time(c.time) .. "     " .. name, on = (cur == i - 1),
-                run = function() mp.set_property_number("chapter", i - 1) end }
+                run = function() chapter_poke = mp.get_time(); mp.set_property_number("chapter", i - 1) end }
         end
     end
     return out
@@ -1265,6 +1439,12 @@ local function draw_row(x0, x1, y, item, selected, dim, with_icon)
         shape(rrect(x0 - 4, y - ROW / 2 - 1, x1 - x0 + 8, ROW + 2, 12), col[4], 0xB8, { blur = 10 })
         shape(rrect(x0, y - ROW / 2 + 3, x1 - x0, ROW - 6, 10), "#FFFFFF", 0xE6)
         shape(rrect(x0, y - ROW / 2 + 3, x1 - x0, ROW - 6, 10), "#000000", 255, { bord = 1.2, bcolor = "#FFFFFF", balpha = 0x50 })
+    end
+    if item.info then
+        text(x0 + 18, y, 4, 16, item.label, { alpha = 0x70, light = true })
+        text(x0 + 118, y, 4, 18, item.value, { alpha = 0x10,
+            clip = string.format("%d,0,%d,%d", math.floor(x0 + 116), math.ceil(x1 - 6), H) })
+        return
     end
     local a = item.disabled and 0xA0 or (selected and 0 or (dim and 0x90 or 0x48))
     local tx = x0 + 18
@@ -1333,7 +1513,7 @@ menu_redraw = function()
                 local it = sub[idx]
                 local y = sy0 + (j - 1) * ROW
                 menu.hits["s" .. idx] = { sx + 10, y - ROW / 2, px - 6, y + ROW / 2 }
-                draw_row(sx + 16, px - 16, y, it, menu.subsel == idx, false, false)
+                draw_row(sx + 16, px - 16, y, it, menu.subsel == idx and not it.info, false, false)
             end
             if menu.scroll > 0 then text(sx + SUB_W / 2, sy0 - ROW / 2 - 6, 2, 14, "▲", { alpha = 0x70 }) end
             if menu.scroll + shown < #sub then text(sx + SUB_W / 2, sy0 + (shown - 1) * ROW + ROW / 2 + 4, 8, 14, "▼", { alpha = 0x70 }) end
@@ -1352,6 +1532,7 @@ local MENU_KEYS = { "UP", "DOWN", "LEFT", "RIGHT", "ENTER", "KP_ENTER", "ESC", "
 local close_menu
 
 local function menu_move(d)
+    if menu.sub == "info" then return end
     if menu.sub then
         local n = #sub_items(menu.sub)
         menu.subsel = ((menu.subsel - 1 + d) % math.max(1, n)) + 1
@@ -1374,7 +1555,7 @@ end
 local function menu_select()
     if menu.sub then
         local it = sub_items(menu.sub)[menu.subsel]
-        if it and not it.disabled then run_and_close(it.run) end
+        if it and not it.disabled and not it.info then run_and_close(it.run) end
     else
         local it = main_items()[menu.sel]
         if not it then return end
@@ -1417,15 +1598,31 @@ local menu_handlers = {
     WHEEL_UP = function() menu_move(-1) end, WHEEL_DOWN = function() menu_move(1) end,
     LEFT = menu_back, BS = menu_back,
     RIGHT = function() menu_select() end, ENTER = function() menu_select() end, KP_ENTER = function() menu_select() end,
-    MBTN_LEFT = function() menu_click() end, MBTN_RIGHT = function() menu_back() end,
+    MBTN_LEFT = function() menu_click() end,
+    MBTN_RIGHT = function()
+        if mp.get_time() - menu.t0 < 0.4 then
+            -- right-click twice: swap straight to mpv's own menu
+            close_menu(true)
+            mp.commandv("context-menu")
+        else
+            menu_back()
+        end
+    end,
     MBTN_LEFT_DBL = function() end,
 }
 
-close_menu = function()
+close_menu = function(instant)
     if not menu.open then return end
     menu.open, menu.closing, menu.t0, menu.sub = false, true, mp.get_time(), nil
     for _, key in ipairs(MENU_KEYS) do mp.remove_key_binding("xmb-menu-" .. key) end
+    if menu.after_close then menu.after_close() end       -- home screen takes its keys back
     if menu_timer then menu_timer:kill() end
+    if instant == true then
+        menu.closing = false
+        menu_ov:remove()
+        menu_timer = nil
+        return
+    end
     menu_timer = mp.add_periodic_timer(1 / 60, function()
         menu_redraw()
         if not menu.closing then menu_timer:kill(); menu_timer = nil end
@@ -1435,11 +1632,13 @@ close_menu = function()
 end
 menu_handlers.ESC = close_menu
 
-open_menu = function()
+open_menu = function(home_item)
     if menu.open then return end
     menu.open, menu.closing, menu.t0 = true, false, mp.get_time()
     menu.sel, menu.sub, menu.subsel, menu.scroll = 1, nil, 1, 0
+    menu.home_item = (type(home_item) == "number") and home_item or nil
     update_bindings()                                     -- drops the bar's mouse bindings
+    if menu.before_open then menu.before_open() end       -- home screen lets go of its keys
     for _, key in ipairs(MENU_KEYS) do
         mp.add_forced_key_binding(key, "xmb-menu-" .. key, menu_handlers[key], { repeatable = (key == "UP" or key == "DOWN") })
     end
@@ -1462,7 +1661,495 @@ menu_redraw = function(from_mouse)
 end
 
 mp.add_key_binding("MBTN_RIGHT", "menu", function()
-    if menu.open then close_menu() else open_menu() end
+    if menu.open then close_menu()
+    elseif menu.home_right and menu.home_right() then return
+    else open_menu() end
+end)
+
+
+------------------------------------------------------------------------
+-- PS3-style notifications (top right): subtitles, audio, screenshots,
+-- hardware decoding, speed and chapter changes
+------------------------------------------------------------------------
+
+local notif_ov = mp.create_osd_overlay("ass-events")
+notif_ov.z = 8
+local notif = { t0 = 0, dur = 2.6, timer = nil }
+local loaded_at = 0
+
+local function notif_tick()
+    local now = mp.get_time()
+    local e = now - notif.t0
+    if not notif.text or e > notif.dur then
+        notif_ov:remove()
+        notif.text = nil
+        if notif.timer then notif.timer:kill(); notif.timer = nil end
+        return
+    end
+    compute_layout()
+    local kin = math.min(1, e / 0.22)
+    local ease = 1 - (1 - kin) ^ 3
+    local a = ease
+    if e > notif.dur - 0.35 then a = math.max(0, (notif.dur - e) / 0.35) end
+    local slide = (1 - ease) * 40
+
+    local tw = text_width(notif.text, 18, false)
+    local sw = notif.sub and text_width(notif.sub, 14, false) or 0
+    local bw = math.max(220, math.max(tw, sw) + 82)
+    local bh = notif.sub and 62 or 50
+    local x1 = W - 26 + slide
+    local x0 = x1 - bw
+    local y0 = ((vis > 0.5 and L.layout == "top") or prop("idle-active", false)) and 66 or 22
+    local cy = y0 + bh / 2
+
+    notif_ov.res_x, notif_ov.res_y = W, H
+    notif_ov.data = render_to(a, function()
+        local col = theme_colours()
+        shape(rrect(x0 - 2, y0 + 3, bw + 4, bh + 4, 12), "#000000", 0x80, { blur = 10 })      -- drop shadow
+        shape(rrect(x0, y0, bw, bh, 10), col[2], 0x28)                                         -- body
+        shape(rrect(x0, y0, bw, bh / 2, 10), "#FFFFFF", 0xEE)                                  -- top sheen
+        shape(rrect(x0, y0, bw, bh, 10), "#000000", 255, { bord = 1, bcolor = "#FFFFFF", balpha = 0x90 })
+        shape(rrect(x0 + 6, y0 + bh - 2.5, bw - 12, 1.2, 0.6), col[4], 0x60, { blur = 2 })     -- glow line
+        if notif.icon then notif.icon(x0 + 30, cy, 22, 0) end
+        if notif.sub then
+            text(x0 + 56, cy - 10, 4, 18, notif.text, {})
+            text(x0 + 56, cy + 12, 4, 14, notif.sub, { alpha = 0x50, light = true })
+        else
+            text(x0 + 56, cy, 4, 18, notif.text, {})
+        end
+    end)
+    notif_ov:update()
+end
+
+notify = function(textv, iconf, sub, dur)
+    notif.text, notif.icon, notif.sub, notif.dur = textv, iconf, sub, dur or 2.6
+    -- if one is already showing, swap the text without replaying the slide-in
+    if notif.timer and mp.get_time() - notif.t0 < notif.dur - 0.35 then
+        notif.t0 = mp.get_time() - 0.22
+    else
+        notif.t0 = mp.get_time()
+    end
+    if not notif.timer then notif.timer = mp.add_periodic_timer(1 / 60, notif_tick) end
+end
+
+local function track_desc(t)
+    if not t then return nil end
+    local parts = {}
+    if t.title and t.title ~= "" then parts[#parts + 1] = t.title end
+    if t.lang and t.lang ~= "" then parts[#parts + 1] = t.lang:upper() end
+    if #parts == 0 then parts[1] = "Track " .. t.id end
+    return table.concat(parts, "  ·  ")
+end
+
+local function settled() return mp.get_time() - loaded_at > 1.5 end
+mp.register_event("file-loaded", function() loaded_at = mp.get_time() end)
+
+mp.observe_property("sid", "native", function(_, v)
+    if not settled() then return end
+    if v == false or v == "no" or v == nil then notify("Subtitles off", glyph.subs)
+    else notify("Subtitles", glyph.subs, track_desc(prop("current-tracks/sub"))) end
+end)
+mp.observe_property("aid", "native", function(_, v)
+    if not settled() then return end
+    if v == false or v == "no" or v == nil then notify("Audio off", glyph.audio)
+    else notify("Audio", glyph.audio, track_desc(prop("current-tracks/audio"))) end
+end)
+mp.observe_property("sub-visibility", "bool", function(_, v)
+    if not settled() then return end
+    notify(v and "Subtitles shown" or "Subtitles hidden", glyph.subs)
+end)
+mp.observe_property("hwdec-current", "string", function(_, v)
+    if not settled() then return end
+    if v and v ~= "no" and v ~= "" then notify("Hardware decoding on", glyph.chip, v)
+    else notify("Hardware decoding off", glyph.chip, "Using the CPU") end
+end)
+mp.observe_property("speed", "number", function(_, v)
+    if not settled() or not v then return end
+    local lbl = (string.format("%.2f", v):gsub("0+$", ""):gsub("%.$", ".0"))
+    notify("Speed  " .. lbl .. "x", function(x, y, sz, a) glyph.stopwatch(x, y, sz * 1.15, a, lbl) end)
+end)
+local last_seek = 0
+mp.register_event("seek", function() last_seek = mp.get_time() end)
+mp.observe_property("chapter", "number", function(_, v)
+    if not settled() or not v or v < 0 then return end
+    local now = mp.get_time()
+    if now - chapter_poke > 1.5 and now - last_seek > 1.0 then return end   -- normal playback rolling on
+    local c = prop("chapter-list", {})[v + 1] or {}
+    local name = (c.title and c.title ~= "") and c.title or nil
+    notify("Chapter " .. (v + 1), glyph.bookmark, name)
+end)
+
+-- shortcuts that replace mpv's own text messages (bound in input.conf)
+local function count_tracks(tt)
+    local n = 0
+    for _, t in ipairs(prop("track-list", {})) do if t.type == tt then n = n + 1 end end
+    return n
+end
+mp.add_key_binding(nil, "cycle-sub", function()
+    if count_tracks("sub") == 0 then notify("No subtitles", glyph.subs, "This video has no subtitle tracks"); return end
+    mp.commandv("cycle", "sub")
+end)
+mp.add_key_binding(nil, "cycle-sub-back", function()
+    if count_tracks("sub") == 0 then notify("No subtitles", glyph.subs, "This video has no subtitle tracks"); return end
+    mp.commandv("cycle", "sub", "down")
+end)
+mp.add_key_binding(nil, "cycle-audio", function()
+    if count_tracks("audio") <= 1 then notify("Only one audio track", glyph.audio, track_desc(prop("current-tracks/audio"))); return end
+    mp.commandv("cycle", "audio")
+end)
+local function shot(mode)
+    return function()
+        local _, err = mp.command_native({ "screenshot", mode })
+        if err then notify("Screenshot failed", glyph.camera, tostring(err))
+        else notify("Screenshot saved", glyph.camera, "Saved to your screenshots folder") end
+    end
+end
+mp.add_key_binding(nil, "screenshot", shot("video"))
+mp.add_key_binding(nil, "screenshot-subs", shot("subtitles"))
+mp.add_key_binding(nil, "screenshot-window", shot("window"))
+mp.register_script_message("notify", function(t, sub) notify(t, glyph.info, sub) end)   -- for other scripts
+
+
+------------------------------------------------------------------------
+-- Home screen: when mpv is opened with nothing loaded, an XMB-style
+-- "Recently Watched" row from the watch history (memo)
+------------------------------------------------------------------------
+
+local home_ov = mp.create_osd_overlay("ass-events")
+home_ov.z = 2
+local home = { on = false, items = {}, sel = 1, timer = nil, gen = 0, hits = {}, tw = 0, th = 0, shown = {} }
+local HOME_MAX, TILE_W, TILE_H, TILE_GAP = 6, 224, 126, 26
+local HOME_OV = 60     -- overlay ids 60-65 for the thumbnails
+local IS_WIN = package.config:sub(1, 1) == "\\"
+local home_tmp = os.getenv("TEMP") or os.getenv("TMP") or "/tmp"
+local home_draw
+
+local function read_history()
+    local f = io.open(mp.command_native({ "expand-path", "~~/memo-history.log" }), "rb")
+    if not f then return {} end
+    local lines = {}
+    for line in f:lines() do lines[#lines + 1] = line end
+    f:close()
+    local out, seen = {}, {}
+    for i = #lines, 1, -1 do
+        -- <timestamp>,<title length>,<title>,<path>,<entry length>
+        local ts, tlen, rest = lines[i]:gsub("\r$", ""):match("^(%d+),(%d*),(.*)$")
+        if ts then
+            tlen = tonumber(tlen) or 0
+            local title = rest:sub(1, tlen)
+            local p = rest:sub(tlen + 2):match("^(.*),%d+$")
+            if p then
+                p = p:gsub(" %-%-opt=.*$", "")
+                if not seen[p] then
+                    seen[p] = true
+                    local remote = p:find("://") ~= nil
+                    local ok = remote
+                    if not remote then local fh = io.open(p, "rb"); if fh then fh:close(); ok = true end end
+                    if ok then
+                        local name = (title ~= "") and title or ((p:match("([^/\\]+)$") or p):gsub("%.[%w]+$", ""))
+                        out[#out + 1] = { path = p, name = name, remote = remote, ts = tonumber(ts) }
+                        if #out >= HOME_MAX then break end
+                    end
+                end
+            end
+        end
+    end
+    return out
+end
+
+local function ago(ts)
+    if not ts then return "" end
+    local d = os.time() - ts
+    if d < 3600 then return math.max(1, math.floor(d / 60)) .. " min ago" end
+    if d < 86400 then local h = math.floor(d / 3600); return h .. (h == 1 and " hour ago" or " hours ago") end
+    if d < 172800 then return "Yesterday" end
+    if d < 7 * 86400 then return math.floor(d / 86400) .. " days ago" end
+    return os.date("%d/%m/%Y", ts)
+end
+
+local function gen_thumbs(gen, i)
+    if gen ~= home.gen or not home.on then return end
+    local it = home.items[i]
+    if not it then return end
+    if it.remote then return gen_thumbs(gen, i + 1) end
+    local file = utils.join_path(home_tmp, "mpv_xmb_home_" .. i .. ".bgra")
+    os.remove(file)
+    local exe = IS_WIN and mp.command_native({ "expand-path", "~~exe_dir/mpv.exe" }) or "mpv"
+    local tw, th = home.tw, home.th
+    local vf = string.format("lavfi=[scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,format=bgra]", tw, th, tw, th)
+    mp.command_native_async({
+        name = "subprocess", playback_only = false,
+        args = { exe, "--no-config", "--really-quiet", "--no-terminal", "--load-scripts=no", "--osc=no",
+                 "--ytdl=no", "--keep-open=no", "--no-audio", "--no-sub", "--start=25%", "--frames=1",
+                 "--hr-seek=no", "--vf=" .. vf, "--ovc=rawvideo", "--of=image2", "--ofopts=update=1",
+                 "--o=" .. file, "--", it.path },
+    }, function()
+        if gen ~= home.gen then return end
+        local f = io.open(file, "rb")
+        if f then
+            local size = f:seek("end")
+            f:close()
+            if size and size >= tw * th * 4 then it.thumb, it.tw, it.th = file, tw, th end
+        end
+        if home_draw then home_draw() end
+        gen_thumbs(gen, i + 1)
+    end)
+end
+
+local start_over = nil
+local function play_item(i, from_start)
+    local it = home.items[i]
+    if not it then return end
+    start_over = from_start and it.path or nil
+    mp.commandv("loadfile", it.path, "replace")
+end
+mp.register_event("file-loaded", function()
+    if start_over and prop("path") == start_over then mp.commandv("seek", "0", "absolute", "exact") end
+    start_over = nil
+end)
+
+local function remove_from_history(path)
+    local file = mp.command_native({ "expand-path", "~~/memo-history.log" })
+    local f = io.open(file, "rb")
+    if not f then return end
+    local keep = {}
+    for line in f:lines() do
+        local _, tlen, rest = line:gsub("\r$", ""):match("^(%d+),(%d*),(.*)$")
+        local p = rest and rest:sub((tonumber(tlen) or 0) + 2):match("^(.*),%d+$")
+        if p then p = p:gsub(" %-%-opt=.*$", "") end
+        if p ~= path then keep[#keep + 1] = line end
+    end
+    f:close()
+    local out = io.open(file, "wb")
+    if not out then notify("Couldn't remove it", glyph.remove, "The history file is locked"); return end
+    if #keep > 0 then out:write(table.concat(keep, "\n"), "\n") end
+    out:close()
+end
+
+home_menu_items = function(i)
+    local it = home.items[i]
+    if not it then return { { label = "Nothing here", disabled = true } } end
+    local items = {}
+    if it.remote then
+        items[#items + 1] = { label = "Play", icon = glyph.play, run = function() play_item(i) end }
+    else
+        items[#items + 1] = { label = "Resume", icon = glyph.play, run = function() play_item(i) end }
+        items[#items + 1] = { label = "Play from the Beginning", icon = glyph.prev, run = function() play_item(i, true) end }
+    end
+    items[#items + 1] = { label = "Remove from List", icon = glyph.remove, run = function()
+        remove_from_history(it.path)
+        notify("Removed", glyph.remove, it.name)
+        home.items = read_history()
+        home.sel = math.max(1, math.min(home.sel, #home.items))
+        home.gen = home.gen + 1
+        home.shown = {}
+        for n = 1, HOME_MAX do mp.commandv("overlay-remove", HOME_OV + n - 1) end
+        gen_thumbs(home.gen, 1)
+    end }
+    items[#items + 1] = { label = "Close Player", icon = glyph.power, run = function() mp.commandv("quit") end }
+    return items
+end
+
+home_draw = function()
+    if not home.on then return end
+    compute_layout()
+    local ow, oh = mp.get_osd_size()
+    if not ow or not oh or oh == 0 then return end
+    local sc = oh / H
+    local now = mp.get_time()
+    local x0, ty = L.mx, H * 0.36
+    home.hits = {}
+    for _, it in ipairs(home.items) do it.visible = false end
+
+    home_ov.res_x, home_ov.res_y = W, H
+    home_ov.data = render_to(1, function()
+        local col = theme_colours()
+        vgrad(0, 0, W, H, col[1], col[2], 0x00, 0x00, 48)                -- XMB background
+        local keep = L.ribbon_y
+        L.ribbon_y = H * 0.8
+        draw_ribbon(col, now)
+        L.ribbon_y = keep
+        home.wins = {}
+        local cx = W - 40
+        if window_controls_wanted() then
+            for _, b in ipairs({ { "close", "✕" }, { "max", "▢" }, { "min", "—" } }) do
+                local w = 30
+                home.wins[b[1]] = { cx - w, 18, cx, 46 }
+                local h = st.mx >= cx - w and st.mx <= cx and st.my >= 18 and st.my <= 46 and not menu.open
+                text(cx - w / 2, 32, 5, 18, b[2], { alpha = h and 0 or 0x40, glow = h,
+                    glow_color = (b[1] == "close") and "#FF6A6A" or col[4] })
+                cx = cx - w - 10
+            end
+            cx = cx - 16
+        end
+        local hr = tonumber(os.date("%I"))
+        text(cx, 32, 6, 20, os.date("%d/%m    ") .. hr .. os.date(":%M %p"), { alpha = 0x10 })
+
+        if #home.items == 0 then
+            text(W / 2, H * 0.44, 5, 26, "Nothing watched yet", {})
+            text(W / 2, H * 0.44 + 40, 5, 16, "Drag a video onto this window, or press Ctrl+V to paste a link", { alpha = 0x50, light = true })
+            return
+        end
+
+        glyph.clock(x0 + 12, ty - 44, 20, 0x10)
+        text(x0 + 34, ty - 44, 4, 22, "Recently Watched", { alpha = 0x10 })
+        for i, it in ipairs(home.items) do
+            local x = x0 + (i - 1) * (TILE_W + TILE_GAP)
+            if x + TILE_W > W - L.mx + 1 then break end
+            local sel = (i == home.sel)
+            local y = ty - (sel and 8 or 0)
+            it.vx, it.vy, it.visible = x, y, true
+            home.hits[i] = { x - 6, y - 6, x + TILE_W + 6, y + TILE_H + 6 }
+            if sel then
+                shape(rrect(x - 12, y - 12, TILE_W + 24, TILE_H + 24, 16), col[4], 0x60, { blur = 16 })
+                shape(rrect(x - 3, y - 3, TILE_W + 6, TILE_H + 6, 6), "#FFFFFF", 0x30, { blur = 2 })
+            end
+            shape(rrect(x, y, TILE_W, TILE_H, 4), "#000000", sel and 0x50 or 0x80)
+            local hidden = (menu.open or menu.closing) and (x + TILE_W > W - MENU_W - 130)
+            if not it.thumb or hidden then glyph.tv(x + TILE_W / 2, y + TILE_H / 2, 34, sel and 0x30 or 0x80) end
+            if not sel then shape(rrect(x, y, TILE_W, TILE_H, 4), "#000000", 255, { bord = 1, bcolor = "#FFFFFF", balpha = 0xC0 }) end
+        end
+        local it = home.items[home.sel]
+        if it then
+            text(x0, ty + TILE_H + 34, 7, 26, it.name, { clip = string.format("0,0,%d,%d", math.floor(W - L.mx), H) })
+            text(x0 + 1, ty + TILE_H + 70, 7, 15, ago(it.ts) .. (it.remote and "    ·    Link" or ""), { alpha = 0x50, light = true })
+        end
+        text(W / 2, H - 34, 5, 14, "←  →   Choose          Enter   Play          Ctrl+L   Last played          Ctrl+V   Paste a link",
+            { alpha = 0x60, light = true })
+    end)
+    home_ov:update()
+
+    -- thumbnails go on as images; only re-sent when something moves
+    for i = 1, HOME_MAX do
+        local it = home.items[i]
+        local key = nil
+        local covered = false
+        if it and (menu.open or menu.closing) then
+            local left = W - MENU_W - (menu.sub and SUB_W or 0) - 130     -- panel plus its fade
+            covered = it.visible and (it.vx or 0) + TILE_W > left
+        end
+        if it and it.thumb and it.visible and not covered and it.tw == math.floor(TILE_W * sc) then
+            key = string.format("%d,%d,%s", math.floor(it.vx * sc + 0.5), math.floor(it.vy * sc + 0.5), it.thumb)
+        end
+        if key ~= home.shown[i] then
+            if key then
+                mp.commandv("overlay-add", HOME_OV + i - 1, math.floor(it.vx * sc + 0.5), math.floor(it.vy * sc + 0.5),
+                    it.thumb, 0, "bgra", it.tw, it.th, it.tw * 4)
+            else
+                mp.commandv("overlay-remove", HOME_OV + i - 1)
+            end
+            home.shown[i] = key
+        end
+    end
+end
+
+local function home_move(d)
+    if #home.items == 0 then return end
+    local visible = 0
+    for _, it in ipairs(home.items) do if it.visible then visible = visible + 1 end end
+    home.sel = math.max(1, math.min(math.max(1, visible), home.sel + d))
+end
+
+local home_click
+local function home_target()
+    for name, b in pairs(home.wins or {}) do
+        if st.mx >= b[1] and st.mx <= b[3] and st.my >= b[2] and st.my <= b[4] then return nil, name end
+    end
+    for i, b in pairs(home.hits) do
+        if st.mx >= b[1] and st.mx <= b[3] and st.my >= b[2] and st.my <= b[4] then return i end
+    end
+end
+
+home_mouse = function()
+    if not home.on or menu.open then return end
+    local i, win = home_target()
+    if i then home.sel = i end
+    local want = (i or win) ~= nil
+    if want and not home.lbound then
+        mp.add_forced_key_binding("MBTN_LEFT", "xmb-home-click", function() home_click() end)
+        home.lbound = true
+    elseif not want and home.lbound then
+        mp.remove_key_binding("xmb-home-click")
+        home.lbound = false
+    end
+    return i
+end
+
+local HOME_KEYS = {
+    LEFT = function() home_move(-1) end, RIGHT = function() home_move(1) end,
+    WHEEL_UP = function() home_move(-1) end, WHEEL_DOWN = function() home_move(1) end,
+    ENTER = function() play_item(home.sel) end, KP_ENTER = function() play_item(home.sel) end,
+}
+
+home_click = function()
+    local i, win = home_target()
+    if win then actions[win]() elseif i then play_item(i) end
+end
+
+menu.home_right = function()
+    if not home.on then return false end
+    local i = home_target() or home.sel
+    if home.items[i] then home.sel = i; open_menu(i) end
+    return true
+end
+
+local function home_bind()
+    for key, fn in pairs(HOME_KEYS) do mp.add_forced_key_binding(key, "xmb-home-" .. key, fn) end
+    home_mouse()
+end
+local function home_unbind()
+    for key in pairs(HOME_KEYS) do mp.remove_key_binding("xmb-home-" .. key) end
+    if home.lbound then mp.remove_key_binding("xmb-home-click"); home.lbound = false end
+end
+menu.before_open = function() if home.on then home_unbind() end end
+menu.after_close = function() if home.on then home_bind() end end
+
+local function home_sizes()
+    local _, oh = mp.get_osd_size()
+    local sc = (oh and oh > 0) and oh / H or 1
+    return math.floor(TILE_W * sc), math.floor(TILE_H * sc)
+end
+
+local function home_show()
+    if home.on then return end
+    home.on = true
+    home.items = read_history()
+    home.sel, home.shown = 1, {}
+    home.gen = home.gen + 1
+    home.tw, home.th = home_sizes()
+    home_bind()
+    home.timer = mp.add_periodic_timer(1 / 30, home_draw)
+    gen_thumbs(home.gen, 1)
+end
+
+local function home_hide()
+    if not home.on then return end
+    home.on = false
+    home.gen = home.gen + 1
+    home_unbind()
+    if menu.open and menu.home_item then close_menu(true) end
+    if home.timer then home.timer:kill(); home.timer = nil end
+    home_ov:remove()
+    for i = 1, HOME_MAX do mp.commandv("overlay-remove", HOME_OV + i - 1) end
+    home.shown = {}
+end
+
+mp.observe_property("idle-active", "bool", function(_, v) if v then home_show() else home_hide() end end)
+
+-- window resized: remake the thumbnails at the new size
+local resize_t
+mp.observe_property("osd-dimensions", "native", function()
+    if not home.on then return end
+    if resize_t then resize_t:kill() end
+    resize_t = mp.add_timeout(0.4, function()
+        local tw, th = home_sizes()
+        if tw ~= home.tw then
+            home.gen = home.gen + 1
+            home.tw, home.th = tw, th
+            for _, it in ipairs(home.items) do it.thumb = nil end
+            gen_thumbs(home.gen, 1)
+        end
+    end)
 end)
 
 if mp.get_property_native("mouse-pos") ~= nil then
