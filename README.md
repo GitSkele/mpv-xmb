@@ -2,15 +2,15 @@
 
 A PS3 XMB-inspired look for [mpv](https://mpv.io) on Windows: a twisting silk wave, the green PS3 movie-player seek bar, chunky white icons, a slide-out options menu, a "Recently Watched" home screen and a Netflix-style "next episode" countdown.
 
-![Control bar](screenshots/bar.png)
+![Control bar](screenshots/bar-2.png)
 
 | Home screen | Options menu |
 |---|---|
-| ![Home screen](screenshots/home.png) | ![Menu](screenshots/menu.png) |
+| ![Home screen](screenshots/home.png) | ![Menu](screenshots/menu-2.png) |
 
 | Pause screensaver | Next episode |
 |---|---|
-| ![Screensaver](screenshots/screensaver.png) | ![Next up](screenshots/nextup.png) |
+| ![Screensaver](screenshots/screensaver.png) | ![Next up](screenshots/nextup-2.png) |
 
 ## Features
 
