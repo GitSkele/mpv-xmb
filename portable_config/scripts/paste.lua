@@ -1,6 +1,11 @@
 -- Ctrl+V: play the link (or file path) currently on the clipboard.
 -- Ctrl+Shift+V: add it to the playlist instead.
 
+-- XMB theme: this script's messages show as PS3-style pop-ups instead of plain text
+mp.osd_message = function(text, dur)
+    mp.commandv("script-message-to", "xmb", "notify", tostring(text or ""), "", tostring(dur or ""), "playlist")
+end
+
 local function get_clipboard()
     local text = mp.get_property("clipboard/text")
     if text and text ~= "" then return text end

@@ -8,6 +8,11 @@
 -- Shows a thumbnail of the next episode for local files.
 -- Needs keep-open=always in mpv.conf so mpv waits at the end of each file.
 
+-- XMB theme: this script's messages show as PS3-style pop-ups instead of plain text
+mp.osd_message = function(text, dur)
+    mp.commandv("script-message-to", "xmb", "notify", tostring(text or ""), "", tostring(dur or ""), "tv")
+end
+
 local utils = require "mp.utils"
 
 ------------------------------------------------------------------------
@@ -43,7 +48,7 @@ local BUFFER = 3
 local CREDIT_CHAPTERS = { "credit", "ending", "outro", "closing", "end card", "^ed$", "^ed " }
 
 ------------------------------------------------------------------------
-local SCALE = 0.75               -- overall size of the box
+local SCALE = 0.66               -- overall size of the box
 local TW, TH = 384, 216          -- thumbnail size generated (pixels)
 local OVERLAY_ID = 57          -- thumbfast uses 42, keep clear of it
 
@@ -53,6 +58,8 @@ local xmb_opts = {   -- every xmb.conf key is listed so reading it doesn't warn 
     title = "", hidetimeout = 1.5, fadetime = 0.2, showonpause = true, clock = true,
     ribbon = true, ribbon_speed = 0.12, title_scroll_delay = 1.5, title_scroll_speed = 70, jump = 10,
     title_on_wave = true, seekbar = "ps3", layout = "top",
+    sounds = true, sound_volume = 60, launch_sound = true,
+    screensaver = true, screensaver_minutes = 5,
 }
 require("mp.options").read_options(xmb_opts, "xmb")
 local THEMES = {
@@ -80,7 +87,7 @@ local function palette_from_hex(hex)
 end
 
 local function theme_colours()
-    local name = xmb_opts.theme or "blue"
+    local name = ((xmb_opts.theme or "blue"):gsub("^%s+", ""):gsub("%s+$", "")):lower()
     if name == "month" then
         return palette_from_hex(PS3_MONTHS[tonumber(os.date("%m"))]) or THEMES.blue
     end
@@ -244,44 +251,54 @@ local function draw()
     end
     local function text(x, y, an, size, str, color, alpha, light)
         local font = light and xmb_opts.font_light or xmb_opts.font
-        -- soft dark glow for readability, then crisp text with a faint drop shadow
-        ev[#ev + 1] = string.format("{\\q2\\an%d\\pos(%.1f,%.1f)\\fn%s\\fs%.1f\\bord%.1f\\blur%.1f\\shad0\\3c&H%s&\\3a&H88&\\1a&HFF&}%s",
-            an, x, y, font, size, 5 * s, 8 * s, bgr(col[2]), str)
+        -- crisp text with a faint drop shadow (the panel behind gives the contrast)
         ev[#ev + 1] = string.format("{\\q2\\an%d\\pos(%.1f,%.1f)\\fn%s\\fs%.1f\\bord0\\shad%.1f\\4c&H000000&\\4a&HA8&\\1c&H%s&\\1a&H%02X&}%s",
             an, x, y, font, size, 1.2 * s, bgr(color), alpha, str)
     end
 
-    -- soft backdrop so it reads over any scene (no hard box, XMB-style)
-    shape(rr(left - 30 * s, top - 26 * s, bw + 60 * s, bh + 52 * s, 30 * s), col[2], 0x58, string.format("\\blur%.1f", 22 * s))
+    -- PS3-style panel, matching the theme's notifications and Go to Time box:
+    -- rounded dark body, glossy top, thin light border, framed thumbnail,
+    -- and the countdown as the same green bar as the seek bar
+    local pad = 16 * s
+    local px0, py0 = left - pad, top - pad
+    local pw, ph = bw + pad * 2, bh + pad * 2 + 22 * s
+    -- kept quiet: see-through body, faint border, soft shadow, no gloss
+    shape(rr(px0, py0 + 2 * s, pw, ph, 12 * s), "#000000", 0xA0, string.format("\\blur%.1f", 12 * s))
+    shape(rr(px0, py0, pw, ph, 12 * s), col[2], 0x60)
+    shape(rr(px0, py0, pw, ph, 12 * s), "#000000", 0xFF, string.format("\\bord%.1f\\3c&HFFFFFF&\\3a&HC8&", 1 * s))
 
-    -- thumbnail glow (the picture itself is drawn by overlay-add below)
-    if has_thumb then
+    if has_thumb then   -- thin frame round the picture (the picture itself is drawn by overlay-add below)
         local inner = string.format("%.0f,%.0f,%.0f,%.0f", left, top, left + tw, top + th)
-        shape(rr(left - 8 * s, top - 8 * s, tw + 16 * s, th + 16 * s, 12 * s), col[3], 0x70,
-            string.format("\\blur%.1f\\iclip(%s)", 12 * s, inner))
-        shape(rr(left - 3 * s, top - 3 * s, tw + 6 * s, th + 6 * s, 6 * s), "#FFFFFF", 0xA8,
-            string.format("\\blur%.1f\\iclip(%s)", 3 * s, inner))
+        shape(rr(left - 1.5 * s, top - 1.5 * s, tw + 3 * s, th + 3 * s, 3 * s), "#FFFFFF", 0xB0, string.format("\\iclip(%s)", inner))
     end
 
     local tx = left + (has_thumb and (tw + gap) or 0)
     local title_lines = wrap(next_title(), 24, 2)
-    local y = top + 4 * s
-    text(tx, y, 7, 16 * s, "Next up in " .. remaining, col[4], 0x10, false)
-    y = y + 24 * s
+    local y = top + 2 * s
+    text(tx, y, 7, 15 * s, "Next up in " .. remaining, col[4], 0x10, false)
+    y = y + 23 * s
     for _, line in ipairs(title_lines) do
-        text(tx, y, 7, 24 * s, line, "#FFFFFF", 0x00, true)
-        y = y + 28 * s
+        text(tx, y, 7, 23 * s, line, "#FFFFFF", 0x00, true)
+        y = y + 27 * s
     end
-    y = y + 6 * s
-    text(tx, y, 7, 15 * s, "Enter{\\1c&H" .. bgr(col[4]) .. "&}  Play now      {\\1c&HFFFFFF&}Esc{\\1c&H" .. bgr(col[4]) .. "&}  Cancel",
-        "#FFFFFF", 0x10, false)
+    -- quiet prompts
+    y = top + th - 10 * s
+    text(tx, y, 4, 14 * s, "Enter{\\1a&H50&}  Play now      {\\1a&H30&}Esc{\\1a&H50&}  Cancel", "#FFFFFF", 0x30, false)
 
-    -- thin countdown line that shrinks, like an XMB progress bar
+    -- countdown bar along the bottom of the panel, shrinking as it counts down
     local frac = (total > 0) and math.max(0, remaining / total) or 0
-    local ly = top + bh + 10 * s
-    shape(string.format("m %.1f %.1f l %.1f %.1f %.1f %.1f %.1f %.1f", left, ly, left + bw, ly, left + bw, ly + 2 * s, left, ly + 2 * s), "#FFFFFF", 0xB8)
-    shape(string.format("m %.1f %.1f l %.1f %.1f %.1f %.1f %.1f %.1f", left, ly, left + bw * frac, ly, left + bw * frac, ly + 2 * s, left, ly + 2 * s), "#FFFFFF", 0x10)
-    shape(string.format("m %.1f %.1f l %.1f %.1f %.1f %.1f %.1f %.1f", left, ly - 2 * s, left + bw * frac, ly - 2 * s, left + bw * frac, ly + 4 * s, left, ly + 4 * s), col[4], 0x70, string.format("\\blur%.1f", 4 * s))
+    local bx, by, bwid, bht = left, top + bh + 15 * s, bw, 4 * s
+    shape(rr(bx, by, bwid, bht, bht / 2), "#FFFFFF", 0xD0)
+    if frac > 0 then
+        local clip = string.format("\\clip(%.0f,%.0f,%.0f,%.0f)", bx - 2, by - 6, bx + bwid * frac, by + bht + 6)
+        if (xmb_opts.seekbar or "ps3") == "ps3" then
+            shape(rr(bx, by, bwid, bht, bht / 2), "#B8D82A", 0xC8, string.format("\\blur%.1f%s", 4 * s, clip))
+            shape(rr(bx, by, bwid, bht, bht / 2), "#8DB800", 0x30, clip)
+        else
+            shape(rr(bx, by, bwid, bht, bht / 2), col[4], 0x70, string.format("\\blur%.1f%s", 4 * s, clip))
+            shape(rr(bx, by, bwid, bht, bht / 2), "#FFFFFF", 0x10, clip)
+        end
+    end
 
     overlay.res_x = w
     overlay.res_y = h

@@ -3,6 +3,11 @@
 -- Saved next to your screenshots (screenshot-directory), then opened.
 -- Uses mpv itself to grab the frames, nothing else to install.
 
+-- XMB theme: this script's messages show as PS3-style pop-ups instead of plain text
+mp.osd_message = function(text, dur)
+    mp.commandv("script-message-to", "xmb", "notify", tostring(text or ""), "", tostring(dur or ""), "camera")
+end
+
 local utils = require "mp.utils"
 local msg = require "mp.msg"
 
@@ -164,7 +169,8 @@ local function make_sheet()
         if ok and utils.file_info(out_file) then
             mp.osd_message("Thumbnail sheet saved:\n" .. out_file, 4)
             if ON_WINDOWS then
-                mp.commandv("run", "explorer", out_file)
+                -- Explorer needs backslashes, otherwise it just opens Documents
+                mp.commandv("run", "explorer", (out_file:gsub("/", "\\")))
             end
         else
             mp.osd_message("Couldn't make the thumbnail sheet", 4)

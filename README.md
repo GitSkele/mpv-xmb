@@ -4,16 +4,24 @@ A PS3 XMB-inspired look for [mpv](https://mpv.io) on Windows: a twisting silk wa
 
 ![Control bar](screenshots/bar.png)
 
-| Options menu | Next episode |
+| Home screen | Options menu |
 |---|---|
-| ![Menu](screenshots/menu.png) | ![Next up](screenshots/nextup.png) |
+| ![Home screen](screenshots/home.png) | ![Menu](screenshots/menu.png) |
+
+| Pause screensaver | Next episode |
+|---|---|
+| ![Screensaver](screenshots/screensaver.png) | ![Next up](screenshots/nextup.png) |
 
 ## Features
 
 - **XMB control bar**: animated twisting wave ribbon, PS3-style green seek bar with the time either side, title and clock along the top. Sparkles drift across the wave while paused.
 - **Home screen**: open mpv with nothing loaded and get the XMB background, clock and a **Recently Watched** row with thumbnails. Right-click a video to resume it, play it from the beginning or remove it from the list.
-- **Options menu** (right-click): Audio, Subtitles, Quality, Speed, Chapters, Screenshot, Fullscreen, Last Played, History, Information, Exit to Menu and Close Player. Works with the mouse or the arrow keys. Right-click twice quickly for mpv's own menu.
-- **PS3-style notifications** that slide in at the top right for subtitle and audio changes, screenshots, speed, chapters and hardware decoding
+- **Options menu** (right-click): Audio, Subtitles, Quality, Speed, Chapters, Playlist, Episodes, Go to Time, Screenshot, Fullscreen, Last Played, History, Open File Location, Information, Exit to Menu and Close Player. Works with the mouse or the arrow keys. Right-click twice quickly for mpv's own menu.
+- **Episodes list**: every video in the current folder, with a tick on the ones you've finished and how far you got through the rest
+- **Go to Time**: PS3-style hours / minutes / seconds boxes. Press G, click the time on the left of the seek bar, or pick it from the menu.
+- **XMB sound effects** for the menu, pop-ups and the home screen (bring your own sound pack, see below)
+- **Pause screensaver**: after 5 minutes on pause the video dims and the wave drifts over it with the clock
+- **PS3-style notifications** that slide in at the top right for subtitle and audio changes, screenshots, speed, chapters and hardware decoding. Messages from the other scripts use them too.
 - **Information panel**: resolution, HDR, codecs, audio channels (incl. Atmos), bitrate, file size and more
 - **Seek bar thumbnails** with a soft glow (thumbfast)
 - **Next-episode countdown** with a thumbnail of the next file. It starts at the credits chapter when there is one.
@@ -22,7 +30,7 @@ A PS3 XMB-inspired look for [mpv](https://mpv.io) on Windows: a twisting silk wa
 - **Loading spinner** while streams buffer
 - **Resume where you left off**, plus watch history (H) and Ctrl+L to reopen the last thing you watched
 - **Streams and YouTube/Kick links** with on-the-fly quality switching and a 1.5 GB rewind buffer for live streams
-- Extras: SponsorBlock skipping, a closed-caption fix for TV rips, paste-to-play, go-to-time, contact sheets and a couple of mini games
+- Extras: SponsorBlock skipping, a closed-caption fix for TV rips, paste-to-play, contact sheets and a couple of mini games
 
 ## Install
 
@@ -58,7 +66,7 @@ Back up your own `mpv.conf` and `input.conf` first, because these replace them. 
 | Ctrl+L | Play the last thing you watched |
 | H | Watch history |
 | Ctrl+V / Ctrl+Shift+V | Play / queue a link or file path from the clipboard |
-| G | Go to a time (`1:23:45`, `45:00`, or relative `+5:00` / `-30`) |
+| G | Go to a time: type into the boxes, arrows to move / nudge, Enter to jump, Esc to cancel |
 | Ctrl+T | Contact sheet of the video |
 | Ctrl+P | Mini games |
 | F / Alt+F | Video / audio quality for online videos |
@@ -81,6 +89,10 @@ Open these with Notepad:
 | `clock` | `yes` / `no` |
 | `ribbon` | `yes` / `no`, plus `ribbon_speed` |
 | `jump` | seconds skipped by the rewind / fast-forward buttons |
+| `sounds` | `yes` / `no`, plus `sound_volume` (0-100) and `launch_sound` |
+| `screensaver` | `yes` / `no`, plus `screensaver_minutes` |
+
+**Sound effects**: no sounds are included. Drop your own XMB-style `.wav` files into `portable_config\xmb-sounds`. The `README.txt` in that folder lists the file names mpv looks for. Any that are missing just stay silent.
 
 **`portable_config\scripts\nextup.lua`**: by default the next-episode countdown runs everywhere. To limit it to your TV folders, add them to `ALLOWED_FOLDERS` at the top of the file.
 

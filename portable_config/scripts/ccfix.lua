@@ -10,6 +10,11 @@
 -- Normal subtitle tracks are left completely alone.
 --   v   still toggles subtitles on/off while it's active
 
+-- XMB theme: this script's messages show as PS3-style pop-ups instead of plain text
+mp.osd_message = function(text, dur)
+    mp.commandv("script-message-to", "xmb", "notify", tostring(text or ""), "", tostring(dur or ""), "subs")
+end
+
 local options = require "mp.options"
 local msg = require "mp.msg"
 local last_logged = nil

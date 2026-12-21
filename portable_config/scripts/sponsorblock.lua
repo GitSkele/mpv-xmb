@@ -2,6 +2,11 @@
 -- Skips sponsor / self-promo / "like and subscribe" segments in YouTube links.
 -- Uses the public SponsorBlock API via curl (built into Windows 10/11).
 
+-- XMB theme: this script's messages show as PS3-style pop-ups instead of plain text
+mp.osd_message = function(text, dur)
+    mp.commandv("script-message-to", "xmb", "notify", tostring(text or ""), "", tostring(dur or ""), "ff")
+end
+
 local utils = require "mp.utils"
 local msg = require "mp.msg"
 

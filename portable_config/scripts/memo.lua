@@ -2,6 +2,11 @@
 --
 -- A recent files menu for mpv
 
+-- XMB theme: this script's messages show as PS3-style pop-ups instead of plain text
+mp.osd_message = function(text, dur)
+    mp.commandv("script-message-to", "xmb", "notify", tostring(text or ""), "", tostring(dur or ""), "list")
+end
+
 local options = {
     -- File path gets expanded, leave empty for in-memory history
     history_path = "~~/memo-history.log",

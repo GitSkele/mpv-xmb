@@ -300,14 +300,8 @@ osd_timer:kill()
 ---@param message string
 ---@param time number
 local function osd_message(message, time)
-    osd.res_x = 1280
-    osd.res_y = 720
-    osd.hidden = false
-    osd.data = message
-    osd:update()
-    osd_timer.timeout = time
-    osd_timer:kill()
-    osd_timer:resume()
+    -- XMB theme: shown as a PS3-style pop-up
+    mp.commandv("script-message-to", "xmb", "notify", tostring(message or ""), "", tostring(time or ""), "tv")
 end
 
 ---@alias FormatRaw {format_id: string, vcodec?: string, acodec?: string, filesize: integer?, filesize_approx?: integer, fps?: number, tbr?: number, vbr?: number, abr?: number, asr?: number}
