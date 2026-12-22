@@ -8,9 +8,9 @@ A PS3 XMB-inspired look for [mpv](https://mpv.io) on Windows: a twisting silk wa
 |---|---|
 | ![Home screen](screenshots/home.png) | ![Menu](screenshots/menu-2.png) |
 
-| Pause screensaver | Next episode |
-|---|---|
-| ![Screensaver](screenshots/screensaver.png) | ![Next up](screenshots/nextup-2.png) |
+| Next episode |
+|---|
+| ![Next up](screenshots/nextup-2.png) |
 
 ## Features
 
@@ -20,7 +20,6 @@ A PS3 XMB-inspired look for [mpv](https://mpv.io) on Windows: a twisting silk wa
 - **Episodes list**: every video in the current folder, with a tick on the ones you've finished and how far you got through the rest
 - **Go to Time**: PS3-style hours / minutes / seconds boxes. Press G, click the time on the left of the seek bar, or pick it from the menu.
 - **XMB sound effects** for the menu, pop-ups and the home screen (bring your own sound pack, see below)
-- **Pause screensaver**: after 5 minutes on pause the video dims and the wave drifts over it with the clock
 - **PS3-style notifications** that slide in at the top right for subtitle and audio changes, screenshots, speed, chapters and hardware decoding. Messages from the other scripts use them too.
 - **Information panel**: resolution, HDR, codecs, audio channels (incl. Atmos), bitrate, file size and more
 - **Seek bar thumbnails** with a soft glow (thumbfast)
@@ -90,7 +89,6 @@ Open these with Notepad:
 | `ribbon` | `yes` / `no`, plus `ribbon_speed` |
 | `jump` | seconds skipped by the rewind / fast-forward buttons |
 | `sounds` | `yes` / `no`, plus `sound_volume` (0-100) and `launch_sound` |
-| `screensaver` | `yes` / `no`, plus `screensaver_minutes` |
 
 **Sound effects**: no sounds are included. Drop your own XMB-style `.wav` files into `portable_config\xmb-sounds`. The `README.txt` in that folder lists the file names mpv looks for. Any that are missing just stay silent.
 
